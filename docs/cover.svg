@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2545"/>
+      <stop offset="1" stop-color="#13416f"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fa9f5"/>
+      <stop offset="1" stop-color="#1c6fc2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- Soft rings: the call -->
+  <circle cx="590" cy="267" r="230" fill="none" stroke="#3fa9f5" stroke-opacity="0.10" stroke-width="28"/>
+  <circle cx="590" cy="267" r="175" fill="none" stroke="#3fa9f5" stroke-opacity="0.14" stroke-width="18"/>
+
+  <!-- Video intercom monitor -->
+  <rect x="470" y="92" width="240" height="350" rx="30" fill="#f4f7fb"/>
+  <rect x="470" y="92" width="240" height="350" rx="30" fill="none" stroke="#c9d6e6" stroke-width="4"/>
+  <!-- Camera lens -->
+  <circle cx="590" cy="118" r="7" fill="#0b2545"/>
+  <!-- Screen with the visitor -->
+  <rect x="496" y="140" width="188" height="150" rx="14" fill="url(#screen)"/>
+  <circle cx="590" cy="198" r="30" fill="#e8f3ff"/>
+  <path d="M538 290 C 540 250, 562 236, 590 236 C 618 236, 640 250, 642 290 Z" fill="#e8f3ff"/>
+  <!-- Buttons: open the door (key) and talk -->
+  <circle cx="545" cy="360" r="34" fill="#1c6fc2"/>
+  <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="534" cy="360" r="11"/>
+    <path d="M545 360 H 568 M560 360 V 371 M568 360 V 369"/>
+  </g>
+  <circle cx="635" cy="360" r="34" fill="#e0e8f2"/>
+  <path d="M621 349 c 0 -6 5 -10 10 -8 l 6 3 c 3 2 4 6 2 9 l -4 5 c 3 6 8 11 14 14 l 5 -4 c 3 -2 7 -1 9 2 l 3 6 c 2 5 -2 10 -8 10 c -22 0 -37 -15 -37 -37 z" fill="#0b2545"/>
+  <rect x="560" y="414" width="60" height="6" rx="3" fill="#c9d6e6"/>
+
+  <!-- Name -->
+  <text x="64" y="250" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="82" font-weight="bold" fill="#ffffff">Fermax</text>
+  <rect x="68" y="276" width="120" height="8" rx="4" fill="#3fa9f5"/>
+  <text x="66" y="334" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="28" fill="#cfe3f7">Video intercoms</text>
+  <text x="66" y="372" font-family="DejaVu Sans, Verdana, Arial, sans-serif" font-size="28" fill="#cfe3f7">in Gladys Assistant</text>
+</svg>

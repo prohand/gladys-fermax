@@ -24,8 +24,11 @@ once users can update.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes —
+in particular the handling of the Fermax Blue password and of the OAuth client
+credentials the user enters, which must never leave Gladys and the Fermax cloud
+nor appear in the logs.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the Fermax Blue cloud and mobile app (report to Fermax).
