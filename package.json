@@ -2,7 +2,7 @@
   "name": "gladys-fermax",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Fermax Blue video intercoms in Gladys Assistant: doors, F1, connection and opening history.",
   "type": "module",
   "main": "index.js",
   "scripts": {

@@ -3,177 +3,569 @@
   "type": "device",
   "name": "Fermax",
   "description": {
-    "en": "Interphones vidéo Fermax",
-    "fr": "Intégration Fermax pour Gladys Assistant.",
-    "de": "Fermax-Integration für Gladys Assistant.",
-    "es": "Integración de Fermax para Gladys Assistant."
+    "en": "Fermax Blue video intercoms: open doors, F1, connection and opening history.",
+    "fr": "Interphones vidéo Fermax Blue : ouverture de porte, F1, état et historique.",
+    "de": "Fermax-Blue-Videosprechanlagen: Türöffnung, F1, Status und Öffnungsverlauf.",
+    "es": "Videoporteros Fermax Blue: apertura de puertas, F1, estado e historial."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-fermax:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-fermax/main/cover.png",
   "categories": ["security"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Fermax Blue account",
+        "fr": "Compte Fermax Blue",
+        "de": "Fermax-Blue-Konto",
+        "es": "Cuenta Fermax Blue"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Use the account of the Fermax Blue (DuoxMe) mobile app. Fermax publishes no public API: like the Home Assistant integration, Gladys acts as the app and needs its OAuth client credentials (the \"Basic\" header), which you extract from the app yourself. See the documentation.",
+        "fr": "Utilisez le compte de l'application mobile Fermax Blue (DuoxMe). Fermax ne publie pas d'API publique : comme l'intégration Home Assistant, Gladys se fait passer pour l'application et a besoin de ses identifiants de client OAuth (l'en-tête « Basic »), que vous extrayez vous-même de l'application. Voir la documentation.",
+        "de": "Verwenden Sie das Konto der mobilen App Fermax Blue (DuoxMe). Fermax veröffentlicht keine öffentliche API: Wie die Home-Assistant-Integration tritt Gladys als App auf und benötigt deren OAuth-Client-Zugangsdaten (den „Basic“-Header), die Sie selbst aus der App auslesen. Siehe Dokumentation.",
+        "es": "Use la cuenta de la app móvil Fermax Blue (DuoxMe). Fermax no publica ninguna API pública: como la integración de Home Assistant, Gladys actúa como la app y necesita sus credenciales de cliente OAuth (la cabecera «Basic»), que usted extrae de la app. Consulte la documentación."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/bvis/fermax-blue-hass#api-credentials",
+          "label": {
+            "en": "How to get the app credentials",
+            "fr": "Obtenir les identifiants d'application",
+            "de": "App-Zugangsdaten erhalten",
+            "es": "Obtener las credenciales de la app"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "E-mail of your Fermax Blue account.",
+        "fr": "E-mail de votre compte Fermax Blue.",
+        "de": "E-Mail Ihres Fermax-Blue-Kontos.",
+        "es": "Correo de su cuenta Fermax Blue."
+      },
+      "placeholder": {
+        "en": "e.g. jane@example.com",
+        "fr": "ex. marie@exemple.fr",
+        "de": "z. B. max@beispiel.de",
+        "es": "p. ej. ana@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "auth_basic",
+      "type": "secret",
+      "label": {
+        "en": "App OAuth credentials",
+        "fr": "Identifiants OAuth de l'application",
+        "de": "OAuth-Zugangsdaten der App",
+        "es": "Credenciales OAuth de la app"
+      },
+      "description": {
+        "en": "The \"Basic ...\" header of the Fermax Blue app, its base64 value, or \"client_id:client_secret\".",
+        "fr": "L'en-tête « Basic ... » de l'application Fermax Blue, sa valeur base64, ou « client_id:client_secret ».",
+        "de": "Der „Basic ...“-Header der Fermax-Blue-App, sein Base64-Wert oder „client_id:client_secret“.",
+        "es": "La cabecera «Basic ...» de la app Fermax Blue, su valor base64 o «client_id:client_secret»."
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the intercoms are read from the Fermax cloud, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des interphones dans le cloud Fermax, en secondes (une minute minimum).",
+        "de": "Wie oft die Sprechanlagen aus der Fermax-Cloud gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de los videoporteros en la nube Fermax, en segundos (un minuto como mínimo)."
       },
       "required": false,
       "default": 300,
       "min": 60,
-      "max": 3600
+      "max": 1800
+    },
+    {
+      "key": "advanced",
+      "type": "section",
+      "label": {
+        "en": "Advanced",
+        "fr": "Avancé",
+        "de": "Erweitert",
+        "es": "Avanzado"
+      },
+      "description": {
+        "en": "Fermax Blue production servers. Change them only if Fermax moves its API.",
+        "fr": "Serveurs de production Fermax Blue. Ne les changez que si Fermax déplace son API.",
+        "de": "Produktionsserver von Fermax Blue. Nur ändern, wenn Fermax seine API verlegt.",
+        "es": "Servidores de producción de Fermax Blue. Cámbielos solo si Fermax traslada su API."
+      }
+    },
+    {
+      "key": "auth_url",
+      "type": "string",
+      "label": {
+        "en": "Authentication URL",
+        "fr": "URL d'authentification",
+        "de": "Authentifizierungs-URL",
+        "es": "URL de autenticación"
+      },
+      "placeholder": {
+        "en": "https://oauth-pro-duoxme.fermax.io/oauth/token",
+        "fr": "https://oauth-pro-duoxme.fermax.io/oauth/token",
+        "de": "https://oauth-pro-duoxme.fermax.io/oauth/token",
+        "es": "https://oauth-pro-duoxme.fermax.io/oauth/token"
+      },
+      "required": false,
+      "default": "https://oauth-pro-duoxme.fermax.io/oauth/token"
+    },
+    {
+      "key": "base_url",
+      "type": "string",
+      "label": {
+        "en": "API URL",
+        "fr": "URL de l'API",
+        "de": "API-URL",
+        "es": "URL de la API"
+      },
+      "placeholder": {
+        "en": "https://pro-duoxme.fermax.io",
+        "fr": "https://pro-duoxme.fermax.io",
+        "de": "https://pro-duoxme.fermax.io",
+        "es": "https://pro-duoxme.fermax.io"
+      },
+      "required": false,
+      "default": "https://pro-duoxme.fermax.io"
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "door_opened",
+      "label": {
+        "en": "Door opened",
+        "fr": "Porte ouverte",
+        "de": "Tür geöffnet",
+        "es": "Puerta abierta"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A door was opened from the Fermax Blue app (seen in the opening history at the next refresh).",
+        "fr": "Une porte a été ouverte depuis l'application Fermax Blue (vue dans l'historique au rafraîchissement suivant).",
+        "de": "Eine Tür wurde über die Fermax-Blue-App geöffnet (im Verlauf bei der nächsten Aktualisierung sichtbar).",
+        "es": "Se abrió una puerta desde la app Fermax Blue (visible en el historial en la siguiente actualización)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "door",
+          "type": "string",
+          "label": {
+            "en": "Door",
+            "fr": "Porte",
+            "de": "Tür",
+            "es": "Puerta"
+          }
         },
         {
-          "key": "target",
+          "key": "opened_by",
+          "type": "string",
+          "label": {
+            "en": "Opened by",
+            "fr": "Ouverte par",
+            "de": "Geöffnet von",
+            "es": "Abierta por"
+          }
+        },
+        {
+          "key": "opened_at",
+          "type": "string",
+          "label": {
+            "en": "Opening time",
+            "fr": "Heure d'ouverture",
+            "de": "Öffnungszeit",
+            "es": "Hora de apertura"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connection_changed",
+      "label": {
+        "en": "Intercom connection changed",
+        "fr": "Connexion de l'interphone modifiée",
+        "de": "Verbindung der Sprechanlage geändert",
+        "es": "Cambio de conexión del videoportero"
+      },
+      "description": {
+        "en": "An intercom went online or offline in the Fermax cloud.",
+        "fr": "Un interphone s'est connecté ou déconnecté du cloud Fermax.",
+        "de": "Eine Sprechanlage ist in der Fermax-Cloud online oder offline gegangen.",
+        "es": "Un videoportero se conectó o desconectó de la nube Fermax."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          }
+        },
+        {
+          "key": "state",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "connected",
+              "label": {
+                "en": "Connected",
+                "fr": "Connecté",
+                "de": "Verbunden",
+                "es": "Conectado"
+              }
+            },
+            {
+              "value": "disconnected",
+              "label": {
+                "en": "Disconnected",
+                "fr": "Déconnecté",
+                "de": "Getrennt",
+                "es": "Desconectado"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "open_door",
+      "label": {
+        "en": "Open a Fermax door",
+        "fr": "Ouvrir une porte Fermax",
+        "de": "Fermax-Tür öffnen",
+        "es": "Abrir una puerta Fermax"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Open a door of the intercom; leave the door empty for the main one.",
+        "fr": "Ouvre une porte de l'interphone ; laissez la porte vide pour la principale.",
+        "de": "Öffnet eine Tür der Sprechanlage; Tür leer lassen für die Haupttür.",
+        "es": "Abre una puerta del videoportero; deje la puerta vacía para la principal."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          },
+          "required": true
+        },
+        {
+          "key": "door",
+          "type": "string",
+          "label": {
+            "en": "Door (name)",
+            "fr": "Porte (nom)",
+            "de": "Tür (Name)",
+            "es": "Puerta (nombre)"
+          },
+          "placeholder": {
+            "en": "e.g. Portal",
+            "fr": "ex. Portail",
+            "de": "z. B. Haustür",
+            "es": "p. ej. Portal"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "opened",
+          "type": "boolean",
+          "label": {
+            "en": "Door opened",
+            "fr": "Porte ouverte",
+            "de": "Tür geöffnet",
+            "es": "Puerta abierta"
+          }
+        },
+        {
+          "key": "door",
+          "type": "string",
+          "label": {
+            "en": "Door",
+            "fr": "Porte",
+            "de": "Tür",
+            "es": "Puerta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "press_f1",
+      "label": {
+        "en": "Press the F1 button",
+        "fr": "Appuyer sur le bouton F1",
+        "de": "F1-Taste drücken",
+        "es": "Pulsar el botón F1"
+      },
+      "description": {
+        "en": "Trigger the auxiliary F1 function of the intercom.",
+        "fr": "Déclenche la fonction auxiliaire F1 de l'interphone.",
+        "de": "Löst die Zusatzfunktion F1 der Sprechanlage aus.",
+        "es": "Activa la función auxiliar F1 del videoportero."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "pressed",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "F1 pressed",
+            "fr": "F1 actionné",
+            "de": "F1 betätigt",
+            "es": "F1 pulsado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "call_guard",
+      "label": {
+        "en": "Call the guard",
+        "fr": "Appeler le gardien",
+        "de": "Hausmeister anrufen",
+        "es": "Llamar al conserje"
+      },
+      "description": {
+        "en": "Call the guard unit of the building from the intercom.",
+        "fr": "Appelle le poste de gardien de l'immeuble depuis l'interphone.",
+        "de": "Ruft die Hausmeisterstation des Gebäudes über die Sprechanlage an.",
+        "es": "Llama a la conserjería del edificio desde el videoportero."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "called",
+          "type": "boolean",
+          "label": {
+            "en": "Guard called",
+            "fr": "Gardien appelé",
+            "de": "Hausmeister angerufen",
+            "es": "Conserje llamado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_status",
+      "label": {
+        "en": "Read the intercom status",
+        "fr": "Lire l'état de l'interphone",
+        "de": "Status der Sprechanlage lesen",
+        "es": "Leer el estado del videoportero"
+      },
+      "description": {
+        "en": "Read the intercom now: connection, Wi-Fi signal and last door opening.",
+        "fr": "Lit l'interphone maintenant : connexion, signal Wi-Fi et dernière ouverture.",
+        "de": "Liest die Sprechanlage jetzt: Verbindung, WLAN-Signal und letzte Öffnung.",
+        "es": "Lee el videoportero ahora: conexión, señal Wi-Fi y última apertura."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Intercom",
+            "fr": "Interphone",
+            "de": "Sprechanlage",
+            "es": "Videoportero"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "connected",
+          "type": "boolean",
+          "label": {
+            "en": "Connected",
+            "fr": "Connecté",
+            "de": "Verbunden",
+            "es": "Conectado"
+          }
+        },
+        {
+          "key": "wifi_signal",
+          "type": "number",
+          "label": {
+            "en": "Wi-Fi signal",
+            "fr": "Signal Wi-Fi",
+            "de": "WLAN-Signal",
+            "es": "Señal Wi-Fi"
+          }
+        },
+        {
+          "key": "last_opening_at",
+          "type": "string",
+          "label": {
+            "en": "Last opening time",
+            "fr": "Heure de la dernière ouverture",
+            "de": "Zeit der letzten Öffnung",
+            "es": "Hora de la última apertura"
+          }
+        },
+        {
+          "key": "last_opened_by",
+          "type": "string",
+          "label": {
+            "en": "Last opened by",
+            "fr": "Dernière ouverture par",
+            "de": "Zuletzt geöffnet von",
+            "es": "Última apertura por"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "intercom",
+      "label": {
+        "en": "Fermax intercom",
+        "fr": "Interphone Fermax",
+        "de": "Fermax-Sprechanlage",
+        "es": "Videoportero Fermax"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Connection, Wi-Fi signal, last door openings, and buttons to open the doors and press F1.",
+        "fr": "Connexion, signal Wi-Fi, dernières ouvertures, et boutons pour ouvrir les portes et actionner F1.",
+        "de": "Verbindung, WLAN-Signal, letzte Öffnungen sowie Tasten zum Öffnen der Türen und für F1.",
+        "es": "Conexión, señal Wi-Fi, últimas aperturas y botones para abrir las puertas y pulsar F1."
+      },
+      "icon": "bell",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Intercom (the first one when empty)",
+            "fr": "Interphone (le premier si vide)",
+            "de": "Sprechanlage (die erste, wenn leer)",
+            "es": "Videoportero (el primero si está vacío)"
+          }
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }

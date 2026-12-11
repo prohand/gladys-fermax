@@ -2,76 +2,119 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { registerHandlers } from '../src/app.js';
+import { intercomIds } from '../src/devices/intercom.js';
+import { FermaxApiError } from '../src/fermax.js';
+import { MESSAGES } from '../src/service.js';
+import { INTERCOM_WIDGET, refreshWidgets } from '../src/widgets.js';
+import { CONFIG, createFakeFermax, opening } from './helpers.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function setup(config = CONFIG) {
+  const fermax = createFakeFermax();
+  const gladys = createFakeGladys({ config });
+  registerHandlers(gladys, { createClient: () => fermax });
+  await gladys.connect();
+  return { gladys, fermax };
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function content(gladys, settings = {}) {
+  const ack = await gladys.fake.widgetGet(INTERCOM_WIDGET, { settings });
+  assert.equal(ack.success, true);
+  return ack.data.content;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the intercom content is rendered exactly as sent', async () => {
+  const { gladys, fermax } = await setup();
+  fermax.openings.dev1 = [opening('2024-01-01T11:00:00Z'), opening('2024-01-01T10:00:00Z')];
+  const widget = await content(gladys);
+  assert.deepEqual(validateWidgetContent(widget), []);
+  const types = widget.components.map((c) => c.type);
+  assert.deepEqual(types, ['text', 'card-list', 'status', 'button', 'button', 'button']);
+  assert.equal(widget.components[0].text, 'Home', 'the first intercom by default');
+  assert.deepEqual(
+    widget.components[1].items.map((item) => item.date),
+    ['2024-01-01T11:00:00Z', '2024-01-01T10:00:00Z'],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
+});
+
+test('the widget shows the intercom chosen in its settings', async () => {
+  const { gladys } = await setup();
+  const widget = await content(gladys, { device: intercomIds(gladys, 'unit2').device });
+  assert.deepEqual(validateWidgetContent(widget), []);
+  assert.equal(widget.components[0].text, 'Office');
+  const status = widget.components.find((c) => c.type === 'status');
+  assert.equal(status.items[0].color, 'danger', 'the Office intercom is disconnected');
+  assert.ok(
+    widget.components.some((c) => c.type === 'text' && c.variant === 'caption'),
+    'no opening yet',
+  );
+});
+
+test('every text of the widget exists in the four languages', async () => {
+  const { gladys } = await setup();
+  const widget = await content(gladys);
+  const status = widget.components.find((c) => c.type === 'status');
+  for (const item of status.items) {
+    for (const lang of ['en', 'fr', 'de', 'es']) {
+      assert.ok(item.label[lang], `${item.label.en} in ${lang}`);
+    }
   }
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('the door buttons open their door and answer a short toast', async () => {
+  const { gladys, fermax } = await setup();
+  const widget = await content(gladys);
+  const doorButtons = widget.components.filter(
+    (c) => c.type === 'button' && c.action.key.startsWith('open_door'),
+  );
+  assert.equal(doorButtons.length, 2);
+  assert.ok(
+    doorButtons.every((b) => b.action.confirm === true),
+    'opening a door is confirmed',
+  );
+  const garage = doorButtons[1];
+  const ack = await gladys.fake.widgetAction(
+    INTERCOM_WIDGET,
+    garage.action.key,
+    garage.action.params,
+  );
+  assert.equal(ack.success, true);
+  assert.ok(ack.data.message.en.length <= 200);
+  assert.match(ack.data.message.en, /Garage/);
+  assert.deepEqual(fermax.calls.at(-1), ['openDoor', 'dev1', 'ZERO']);
+});
+
+test('the F1 button presses F1', async () => {
+  const { gladys, fermax } = await setup();
+  const widget = await content(gladys);
+  const f1 = widget.components.find((c) => c.type === 'button' && c.action.key === 'press_f1');
+  const ack = await gladys.fake.widgetAction(INTERCOM_WIDGET, f1.action.key, f1.action.params);
+  assert.equal(ack.success, true);
+  assert.deepEqual(fermax.calls.at(-1), ['pressF1', 'dev1']);
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+  const { gladys } = await setup();
+  const ack = await gladys.fake.widgetAction(INTERCOM_WIDGET, 'nope', {});
+  assert.equal(ack.success, false);
+});
+
+test('an unconfigured integration says what to do', async () => {
+  const { gladys } = await setup({});
+  const widget = await content(gladys);
+  assert.deepEqual(validateWidgetContent(widget), []);
+  assert.deepEqual(widget.components[0].text, MESSAGES.notConfigured);
+});
+
+test('an unreachable cloud is a message, not a failure', async () => {
+  const { gladys, fermax } = await setup();
+  fermax.failWith = new FermaxApiError('down', 503);
+  const widget = await content(gladys);
+  assert.deepEqual(widget.components[0].text, MESSAGES.unreachable);
 });
 
 test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+  const gladys = createFakeGladys();
+  refreshWidgets(gladys);
+  assert.deepEqual(gladys.fake.widgetRefreshes, [INTERCOM_WIDGET]);
 });
